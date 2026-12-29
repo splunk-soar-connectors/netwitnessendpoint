@@ -33,7 +33,6 @@ from phantom.base_connector import BaseConnector
 # Local imports
 import netwitnessendpoint_consts as consts
 
-
 # Dictionary containing details of possible HTTP error codes in API Response
 ERROR_RESPONSE_DICT = {
     consts.NWENDPOINT_REST_RESP_UNAUTHORIZED: consts.NWENDPOINT_REST_RESP_UNAUTHORIZED_MSG,
@@ -1377,7 +1376,7 @@ class NetwitnessendpointConnector(BaseConnector):
                 )
 
                 # Checking if modules of the machines are already cached
-                if guid not in machines_modules_ioc.keys():
+                if guid not in machines_modules_ioc:
                     # IOC Score is dependent on IOC Level
                     # providing IOC Score to get modules
                     params = {"iocscore_gte": IOC_LEVEL_MAPPING[str(self._max_ioc_level)]}
@@ -1400,7 +1399,7 @@ class NetwitnessendpointConnector(BaseConnector):
                     for machine_module in modules:
                         # If duplicate module information is found
                         if (
-                            machine_module["Name"] in module_details.keys()
+                            machine_module["Name"] in module_details
                             and machine_module in module_details[machine_module["Name"]]
                         ):
                             continue
@@ -1429,7 +1428,7 @@ class NetwitnessendpointConnector(BaseConnector):
                                     ioc["ioc_type"] = machine_ioc_module_detail["Type"]
 
                         # Caching module name
-                        if not machine_module["Name"] in module_details.keys():
+                        if machine_module["Name"] not in module_details:
                             module_details[machine_module["Name"]] = []
 
                         module_details[machine_module["Name"]].append(machine_module)
