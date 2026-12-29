@@ -31,7 +31,9 @@ NWENDPOINT_SCAN_ENDPOINT = "/api/v2/machines/{}/scan?format=json"
 NWENDPOINT_GET_SYSTEM_INFO_ENDPOINT = "/api/v2/machines/{}?format=json"
 NWENDPOINT_INSTANTIOC_ENDPOINT = "/api/v2/instantiocs?format=json"
 NWENDPOINT_MACHINES_MODULES_ENDPOINT = "/api/v2/machines/{}/modules?format=json"
-NWENDPOINT_MACHINES_MODULES_INSTANTIOCS_ENDPOINT = "/api/v2/machines/{}/modules/{}/instantiocs?format=json"
+NWENDPOINT_MACHINES_MODULES_INSTANTIOCS_ENDPOINT = (
+    "/api/v2/machines/{}/modules/{}/instantiocs?format=json"
+)
 NWENDPOINT_LIST_MACHINES_ENDPOINT = "/api/v2/machines?format=json"
 NWENDPOINT_CONNECTION_TEST_MSG = "Querying endpoint to verify the credentials provided"
 NWENDPOINT_TEST_CONNECTIVITY_FAIL = "Test Connectivity Failed"
@@ -53,7 +55,9 @@ NWENDPOINT_REST_RESPONSE = "response"
 NWENDPOINT_REST_RESPONSE_HEADERS = "headers"
 NWENDPOINT_REST_RESP_OTHER_ERROR_MSG = "Error returned"
 NWENDPOINT_ERROR_FROM_SERVER = "API failed.\nStatus code: {status}\nDetail: {detail}"
-NWENDPOINT_ERROR_JSON_PARSE = "Unable to parse the response into a dictionary.\nResponse text - {raw_text}"
+NWENDPOINT_ERROR_JSON_PARSE = (
+    "Unable to parse the response into a dictionary.\nResponse text - {raw_text}"
+)
 NWENDPOINT_JSON_DOMAIN = "domain"
 NWENDPOINT_JSON_GUID = "guid"
 NWENDPOINT_JSON_LIMIT = "limit"
@@ -74,9 +78,15 @@ NWENDPOINT_JSON_NOTIFY = "notify"
 NWENDPOINT_JSON_INVALID_LIMIT = "Maximum number of records to be fetched must be a positive integer"
 NWENDPOINT_JSON_INVALID_MACHINE_COUNT = "Please provide a valid positive integer for MachineCount"
 NWENDPOINT_JSON_INVALID_MODULE_COUNT = "Please provide a valid positive integer for ModuleCount"
-NWENDPOINT_JSON_IOC_SCORE_PARAM_ERROR = "Please provide a valid positive integer for filtering IOC Score"
-NWENDPOINT_JSON_IOC_SCORE_PARAM_OUT_OF_RANGE = "IOC score must be a positive integer less than or equal to 1024"
-NWENDPOINT_JSON_IOC_SCORE_COMPARISION_ERROR = "{upper_bound_var} must be greater than or equal to {lower_bound_var}"
+NWENDPOINT_JSON_IOC_SCORE_PARAM_ERROR = (
+    "Please provide a valid positive integer for filtering IOC Score"
+)
+NWENDPOINT_JSON_IOC_SCORE_PARAM_OUT_OF_RANGE = (
+    "IOC score must be a positive integer less than or equal to 1024"
+)
+NWENDPOINT_JSON_IOC_SCORE_COMPARISION_ERROR = (
+    "{upper_bound_var} must be greater than or equal to {lower_bound_var}"
+)
 NWENDPOINT_JSON_CPU_MAX_ERROR = "Please provide a valid positive integer for CPU Max"
 NWENDPOINT_PERCENTAGE_ERROR = "Value of {perc_var} must not be greater than 100"
 NWENDPOINT_JSON_CPU_MAX_VM_ERROR = "Please provide a valid positive integer for CPU Max VM"

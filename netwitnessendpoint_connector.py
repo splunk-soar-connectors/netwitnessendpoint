@@ -104,9 +104,14 @@ class NetwitnessendpointConnector(BaseConnector):
         self._username = config[consts.NWENDPOINT_CONFIG_USERNAME]
         self._password = config[consts.NWENDPOINT_CONFIG_PASSWORD]
         self._verify_server_cert = config.get(consts.NWENDPOINT_CONFIG_VERIFY_SSL, True)
-        self._max_ioc_level = int(config.get(consts.NWENDPOINT_CONFIG_MAX_IOC_LEVEL, consts.NWENDPOINT_DEFAULT_IOC_LEVEL))
+        self._max_ioc_level = int(
+            config.get(consts.NWENDPOINT_CONFIG_MAX_IOC_LEVEL, consts.NWENDPOINT_DEFAULT_IOC_LEVEL)
+        )
         self._max_scheduled_ioc_count = int(
-            config.get(consts.NWENDPOINT_CONFIG_MAX_IOC_COUNT_SCHEDULED_POLL, consts.NWENDPOINT_DEFAULT_IOC_COUNT)
+            config.get(
+                consts.NWENDPOINT_CONFIG_MAX_IOC_COUNT_SCHEDULED_POLL,
+                consts.NWENDPOINT_DEFAULT_IOC_COUNT,
+            )
         )
         self.set_validator("ipv6", self._is_ip)
 
@@ -136,7 +141,9 @@ class NetwitnessendpointConnector(BaseConnector):
         if parameter is not None:
             try:
                 if not float(parameter).is_integer():
-                    action_result.set_status(phantom.APP_ERROR, consts.INVALID_INT.format(param=key))
+                    action_result.set_status(
+                        phantom.APP_ERROR, consts.INVALID_INT.format(param=key)
+                    )
                     return None
 
                 parameter = int(parameter)
@@ -145,7 +152,9 @@ class NetwitnessendpointConnector(BaseConnector):
                 return None
 
             if parameter < 0:
-                action_result.set_status(phantom.APP_ERROR, consts.ERROR_NEGATIVE_INT_PARAM.format(param=key))
+                action_result.set_status(
+                    phantom.APP_ERROR, consts.ERROR_NEGATIVE_INT_PARAM.format(param=key)
+                )
                 return None
 
         return parameter
@@ -153,7 +162,9 @@ class NetwitnessendpointConnector(BaseConnector):
     @staticmethod
     def _strip_format_controls(value):
         if isinstance(value, str):
-            return "".join(character for character in value if unicodedata.category(character) != "Cf")
+            return "".join(
+                character for character in value if unicodedata.category(character) != "Cf"
+            )
         return value
 
     def _last_executed_sort_key(self, item):
@@ -166,7 +177,9 @@ class NetwitnessendpointConnector(BaseConnector):
             self.debug_print("Sorting IOC with invalid LastExecuted last", item.get("Name"), e)
             return datetime.min.replace(tzinfo=timezone.utc)
 
-    def _make_rest_call(self, endpoint, action_result, params=None, data=None, method="post", timeout=None):
+    def _make_rest_call(
+        self, endpoint, action_result, params=None, data=None, method="post", timeout=None
+    ):
         """Function that makes the REST call to the device. It is a generic function that can be called from various
         action handlers.
 
@@ -188,16 +201,26 @@ class NetwitnessendpointConnector(BaseConnector):
             self.debug_print(consts.NWENDPOINT_ERROR_API_UNSUPPORTED_METHOD.format(method=method))
             # set the action_result status to error, the handler function will most probably return as is
             return action_result.set_status(
-                phantom.APP_ERROR, consts.NWENDPOINT_ERROR_API_UNSUPPORTED_METHOD.format(method=method)
+                phantom.APP_ERROR,
+                consts.NWENDPOINT_ERROR_API_UNSUPPORTED_METHOD.format(method=method),
             ), response_data
         except Exception as e:
             self.debug_print(consts.NWENDPOINT_EXCEPTION_OCCURRED, e)
             # set the action_result status to error, the handler function will most probably return as is
-            return action_result.set_status(phantom.APP_ERROR, consts.NWENDPOINT_EXCEPTION_OCCURRED, e), response_data
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.NWENDPOINT_EXCEPTION_OCCURRED, e
+            ), response_data
 
-        kwargs = {"data": data, "params": params, "auth": (self._username, self._password), "verify": self._verify_server_cert}
+        kwargs = {
+            "data": data,
+            "params": params,
+            "auth": (self._username, self._password),
+            "verify": self._verify_server_cert,
+        }
 
-        kwargs["timeout"] = timeout if timeout is not None else consts.NWENDPOINT_DEFAULT_REQUEST_TIMEOUT
+        kwargs["timeout"] = (
+            timeout if timeout is not None else consts.NWENDPOINT_DEFAULT_REQUEST_TIMEOUT
+        )
 
         # If API will result an unauthorized error, then API will be executed for maximum thrice
         for api_execution_trial in range(0, 3):
@@ -207,7 +230,9 @@ class NetwitnessendpointConnector(BaseConnector):
 
             except Exception as e:
                 # set the action_result status to error, the handler function will most probably return as is
-                return action_result.set_status(phantom.APP_ERROR, consts.NWENDPOINT_ERROR_SERVER_CONNECTION.format(e)), response_data
+                return action_result.set_status(
+                    phantom.APP_ERROR, consts.NWENDPOINT_ERROR_SERVER_CONNECTION.format(e)
+                ), response_data
 
             if response.status_code != 401:
                 break
@@ -233,19 +258,31 @@ class NetwitnessendpointConnector(BaseConnector):
             if isinstance(response_data, dict):
                 message = response_data.get("ResponseStatus", {}).get("Message", message)
 
-            self.debug_print(consts.NWENDPOINT_ERROR_FROM_SERVER.format(status=response.status_code, detail=message))
+            self.debug_print(
+                consts.NWENDPOINT_ERROR_FROM_SERVER.format(
+                    status=response.status_code, detail=message
+                )
+            )
             # set the action_result status to error, the handler function will most probably return as is
             return action_result.set_status(
-                phantom.APP_ERROR, consts.NWENDPOINT_ERROR_FROM_SERVER, status=response.status_code, detail=message
+                phantom.APP_ERROR,
+                consts.NWENDPOINT_ERROR_FROM_SERVER,
+                status=response.status_code,
+                detail=message,
             ), response_data
         # In case of success scenario
         if response.status_code == consts.NWENDPOINT_REST_RESP_SUCCESS:
-            response_data = {consts.NWENDPOINT_REST_RESPONSE: response_data, consts.NWENDPOINT_REST_RESPONSE_HEADERS: response.headers}
+            response_data = {
+                consts.NWENDPOINT_REST_RESPONSE: response_data,
+                consts.NWENDPOINT_REST_RESPONSE_HEADERS: response.headers,
+            }
             return phantom.APP_SUCCESS, response_data
 
         # If response code is unknown
         self.debug_print(
-            consts.NWENDPOINT_ERROR_FROM_SERVER.format(status=response.status_code, detail=consts.NWENDPOINT_REST_RESP_OTHER_ERROR_MSG)
+            consts.NWENDPOINT_ERROR_FROM_SERVER.format(
+                status=response.status_code, detail=consts.NWENDPOINT_REST_RESP_OTHER_ERROR_MSG
+            )
         )
         # All other response codes from REST call
         # Set the action_result status to error, the handler function will most probably return as is
@@ -295,7 +332,9 @@ class NetwitnessendpointConnector(BaseConnector):
 
         for page_count in range(1, max_pages + 1):
             # Making the call
-            response_status, response = self._make_rest_call(endpoint, action_result, params=params, method="get")
+            response_status, response = self._make_rest_call(
+                endpoint, action_result, params=params, method="get"
+            )
 
             # Something went wrong
             if phantom.is_fail(response_status):
@@ -314,7 +353,12 @@ class NetwitnessendpointConnector(BaseConnector):
 
             params["page"] += 1
 
-            has_next_page = response[consts.NWENDPOINT_REST_RESPONSE_HEADERS].get("Link", "").find('rel="next",') != -1
+            has_next_page = (
+                response[consts.NWENDPOINT_REST_RESPONSE_HEADERS]
+                .get("Link", "")
+                .find('rel="next",')
+                != -1
+            )
             if not has_next_page:
                 break
 
@@ -343,7 +387,9 @@ class NetwitnessendpointConnector(BaseConnector):
         ioc_modules = []
 
         # Get list of all machines
-        ret_value, machine_list = self._paginate_response_data(consts.NWENDPOINT_LIST_MACHINES_ENDPOINT, action_result, "Items")
+        ret_value, machine_list = self._paginate_response_data(
+            consts.NWENDPOINT_LIST_MACHINES_ENDPOINT, action_result, "Items"
+        )
 
         # Something went wrong
         if phantom.is_fail(ret_value):
@@ -354,7 +400,9 @@ class NetwitnessendpointConnector(BaseConnector):
         for machine in machine_list:
             # get machines details
             ret_value, machine_details_resp = self._make_rest_call(
-                consts.NWENDPOINT_GET_SYSTEM_INFO_ENDPOINT.format(machine["Id"]), action_result, method="get"
+                consts.NWENDPOINT_GET_SYSTEM_INFO_ENDPOINT.format(machine["Id"]),
+                action_result,
+                method="get",
             )
 
             # Something went wrong while getting machine details
@@ -362,12 +410,16 @@ class NetwitnessendpointConnector(BaseConnector):
                 return action_result.get_status(), ioc_details
 
             # if machine does not have operating system of type "Windows"
-            if not machine_details_resp[consts.NWENDPOINT_REST_RESPONSE]["Machine"]["OperatingSystem"].__contains__("Windows"):
+            if not machine_details_resp[consts.NWENDPOINT_REST_RESPONSE]["Machine"][
+                "OperatingSystem"
+            ].__contains__("Windows"):
                 continue
 
             # get list of all IOCs that are related to machine
             ret_value, machine_ioc_list = self._paginate_response_data(
-                consts.NWENDPOINT_INSTANTIOCS_PER_MACHINE_ENDPOINT.format(guid=machine["Id"]), action_result, "Iocs"
+                consts.NWENDPOINT_INSTANTIOCS_PER_MACHINE_ENDPOINT.format(guid=machine["Id"]),
+                action_result,
+                "Iocs",
             )
 
             # something went wrong
@@ -378,16 +430,25 @@ class NetwitnessendpointConnector(BaseConnector):
             if not any(ioc_detail["Name"] == ioc_name for ioc_detail in machine_ioc_list):
                 continue
 
-            machines_per_ioc.append(machine_details_resp[consts.NWENDPOINT_REST_RESPONSE]["Machine"])
+            machines_per_ioc.append(
+                machine_details_resp[consts.NWENDPOINT_REST_RESPONSE]["Machine"]
+            )
             machine_id = machine["Id"]
 
-            self.send_progress("Getting modules for machine {name}, ID {id}".format(name=machine["Name"], id=machine_id))
+            self.send_progress(
+                "Getting modules for machine {name}, ID {id}".format(
+                    name=machine["Name"], id=machine_id
+                )
+            )
 
             # Get modules whose IOC score is greater than iocscore_gte
             params = {"iocscore_gte": iocscore_gte}
 
             ret_value, modules = self._paginate_response_data(
-                consts.NWENDPOINT_MACHINES_MODULES_ENDPOINT.format(machine_id), action_result, "Items", params=params
+                consts.NWENDPOINT_MACHINES_MODULES_ENDPOINT.format(machine_id),
+                action_result,
+                "Items",
+                params=params,
             )
 
             if phantom.is_fail(ret_value):
@@ -399,7 +460,11 @@ class NetwitnessendpointConnector(BaseConnector):
 
                 # Getting module information for machine
                 ret_value, module_iocs = self._paginate_response_data(
-                    consts.NWENDPOINT_MACHINES_MODULES_INSTANTIOCS_ENDPOINT.format(machine_id, module_id), action_result, "Iocs"
+                    consts.NWENDPOINT_MACHINES_MODULES_INSTANTIOCS_ENDPOINT.format(
+                        machine_id, module_id
+                    ),
+                    action_result,
+                    "Iocs",
                 )
 
                 # Something went wrong while getting modules
@@ -414,7 +479,10 @@ class NetwitnessendpointConnector(BaseConnector):
                             ioc_details["ioc_type"] = ioc["Type"]
                         break
 
-        ioc_modules = [dict(module_data) for module_data in set(tuple(ioc_module.items()) for ioc_module in ioc_modules)]
+        ioc_modules = [
+            dict(module_data)
+            for module_data in set(tuple(ioc_module.items()) for ioc_module in ioc_modules)
+        ]
 
         ioc_details.update({"machines_per_ioc": machines_per_ioc, "ioc_modules": ioc_modules})
         return True, ioc_details
@@ -443,7 +511,9 @@ class NetwitnessendpointConnector(BaseConnector):
         payload = {"Domains": [domain]}
 
         # Make the call
-        return_val, response = self._make_rest_call(consts.NWENDPOINT_BLOCKLIST_DOMAIN_ENDPOINT, action_result, data=payload)
+        return_val, response = self._make_rest_call(
+            consts.NWENDPOINT_BLOCKLIST_DOMAIN_ENDPOINT, action_result, data=payload
+        )
 
         # Something went wrong
         if phantom.is_fail(return_val):
@@ -455,7 +525,9 @@ class NetwitnessendpointConnector(BaseConnector):
         summary_data["domain"] = domain_name
         action_result.add_data(response)
 
-        return action_result.set_status(phantom.APP_SUCCESS, consts.NWENDPOINT_BLOCKLIST_DOMAIN_SUCCESS)
+        return action_result.set_status(
+            phantom.APP_SUCCESS, consts.NWENDPOINT_BLOCKLIST_DOMAIN_SUCCESS
+        )
 
     def _blocklist_ip(self, param):
         """Function used to blocklist given IP.
@@ -471,7 +543,9 @@ class NetwitnessendpointConnector(BaseConnector):
         payload = {"Ips": [param[consts.NWENDPOINT_JSON_IP_ADDRESS]]}
 
         # Make the call
-        ret_value, response = self._make_rest_call(consts.NWENDPOINT_BLOCK_IP_ENDPOINT, action_result=action_result, data=payload)
+        ret_value, response = self._make_rest_call(
+            consts.NWENDPOINT_BLOCK_IP_ENDPOINT, action_result=action_result, data=payload
+        )
 
         # something went wrong
         if phantom.is_fail(ret_value):
@@ -495,12 +569,24 @@ class NetwitnessendpointConnector(BaseConnector):
 
         # Get optional parameters
         ioc_score_gte = self._validate_integer(
-            action_result, param.get(consts.NWENDPOINT_JSON_IOC_SCORE_GTE, consts.NWENDPOINT_DEFAULT_IOC_SCORE_GTE), "ioc_score_gte"
+            action_result,
+            param.get(
+                consts.NWENDPOINT_JSON_IOC_SCORE_GTE, consts.NWENDPOINT_DEFAULT_IOC_SCORE_GTE
+            ),
+            "ioc_score_gte",
         )
         ioc_score_lte = self._validate_integer(
-            action_result, param.get(consts.NWENDPOINT_JSON_IOC_SCORE_LTE, consts.NWENDPOINT_DEFAULT_IOC_SCORE_LTE), "ioc_score_lte"
+            action_result,
+            param.get(
+                consts.NWENDPOINT_JSON_IOC_SCORE_LTE, consts.NWENDPOINT_DEFAULT_IOC_SCORE_LTE
+            ),
+            "ioc_score_lte",
         )
-        limit = self._validate_integer(action_result, param.get(consts.NWENDPOINT_JSON_LIMIT, consts.NWENDPOINT_DEFAULT_LIMIT), "limit")
+        limit = self._validate_integer(
+            action_result,
+            param.get(consts.NWENDPOINT_JSON_LIMIT, consts.NWENDPOINT_DEFAULT_LIMIT),
+            "limit",
+        )
 
         if ioc_score_lte is None or ioc_score_gte is None or limit is None:
             return action_result.set_status(phantom.APP_ERROR)
@@ -513,33 +599,47 @@ class NetwitnessendpointConnector(BaseConnector):
             params[consts.NWENDPOINT_JSON_IOC_SCORE_LTE] = ioc_score_lte
         else:
             self.debug_print(consts.NWENDPOINT_JSON_IOC_SCORE_PARAM_OUT_OF_RANGE)
-            return action_result.set_status(phantom.APP_ERROR, consts.NWENDPOINT_JSON_IOC_SCORE_PARAM_OUT_OF_RANGE)
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.NWENDPOINT_JSON_IOC_SCORE_PARAM_OUT_OF_RANGE
+            )
 
         # If given ioc_score_lte is less than given ioc_score_gte
         if ioc_score_lte < ioc_score_gte:
             self.debug_print(
-                consts.NWENDPOINT_JSON_IOC_SCORE_COMPARISION_ERROR.format(upper_bound_var="ioc_score_gte", lower_bound_var="ioc_score_lte")
+                consts.NWENDPOINT_JSON_IOC_SCORE_COMPARISION_ERROR.format(
+                    upper_bound_var="ioc_score_gte", lower_bound_var="ioc_score_lte"
+                )
             )
             return action_result.set_status(
                 phantom.APP_ERROR,
-                consts.NWENDPOINT_JSON_IOC_SCORE_COMPARISION_ERROR.format(upper_bound_var="ioc_score_gte", lower_bound_var="ioc_score_lte"),
+                consts.NWENDPOINT_JSON_IOC_SCORE_COMPARISION_ERROR.format(
+                    upper_bound_var="ioc_score_gte", lower_bound_var="ioc_score_lte"
+                ),
             )
         ret_value, response = self._paginate_response_data(
-            consts.NWENDPOINT_LIST_MACHINES_ENDPOINT, action_result, "Items", params=param, limit=limit
+            consts.NWENDPOINT_LIST_MACHINES_ENDPOINT,
+            action_result,
+            "Items",
+            params=param,
+            limit=limit,
         )
 
         # Filtering out machines having operating system other than Windows
         for machine_data in response:
             # get machines details
             ret_value, machine_details_resp = self._make_rest_call(
-                consts.NWENDPOINT_GET_SYSTEM_INFO_ENDPOINT.format(machine_data["Id"]), action_result, method="get"
+                consts.NWENDPOINT_GET_SYSTEM_INFO_ENDPOINT.format(machine_data["Id"]),
+                action_result,
+                method="get",
             )
 
             # Something went wrong while getting machine details
             if phantom.is_fail(ret_value):
                 return action_result.get_status()
 
-            machine_details_resp = machine_details_resp.get(consts.NWENDPOINT_REST_RESPONSE, {}).get("Machine", {})
+            machine_details_resp = machine_details_resp.get(
+                consts.NWENDPOINT_REST_RESPONSE, {}
+            ).get("Machine", {})
             if machine_details_resp.get("OperatingSystem").__contains__("Windows"):
                 machine_list.append(machine_data)
 
@@ -570,7 +670,11 @@ class NetwitnessendpointConnector(BaseConnector):
         encoded_guid = quote(str(guid), safe="")
 
         # Make the call
-        return_val, response = self._make_rest_call(consts.NWENDPOINT_GET_SYSTEM_INFO_ENDPOINT.format(encoded_guid), action_result, method="get")
+        return_val, response = self._make_rest_call(
+            consts.NWENDPOINT_GET_SYSTEM_INFO_ENDPOINT.format(encoded_guid),
+            action_result,
+            method="get",
+        )
 
         # Something went wrong
         if phantom.is_fail(return_val):
@@ -579,8 +683,12 @@ class NetwitnessendpointConnector(BaseConnector):
         action_result.add_data(response[consts.NWENDPOINT_REST_RESPONSE])
 
         # Update summary data
-        summary_data["machine_name"] = response[consts.NWENDPOINT_REST_RESPONSE]["Machine"]["MachineName"]
-        summary_data["iiocscore"] = response[consts.NWENDPOINT_REST_RESPONSE]["Machine"]["IIOCScore"]
+        summary_data["machine_name"] = response[consts.NWENDPOINT_REST_RESPONSE]["Machine"][
+            "MachineName"
+        ]
+        summary_data["iiocscore"] = response[consts.NWENDPOINT_REST_RESPONSE]["Machine"][
+            "IIOCScore"
+        ]
 
         return action_result.set_status(phantom.APP_SUCCESS)
 
@@ -599,24 +707,36 @@ class NetwitnessendpointConnector(BaseConnector):
         summary_data = action_result.update_summary({})
 
         # Get optional parameters
-        filter_hooks = param.get(consts.NWENDPOINT_JSON_FILTER_HOOKS, consts.NWENDPOINT_DEFAULT_FILTER_HOOKS)
+        filter_hooks = param.get(
+            consts.NWENDPOINT_JSON_FILTER_HOOKS, consts.NWENDPOINT_DEFAULT_FILTER_HOOKS
+        )
 
         cpu_max = self._validate_integer(
-            action_result, param.get(consts.NWENDPOINT_JSON_CPUMAX, consts.NWENDPOINT_DEFAULT_MAX_CPU_VALUE), "cpu_max"
+            action_result,
+            param.get(consts.NWENDPOINT_JSON_CPUMAX, consts.NWENDPOINT_DEFAULT_MAX_CPU_VALUE),
+            "cpu_max",
         )
         cpu_max_vm = self._validate_integer(
-            action_result, param.get(consts.NWENDPOINT_JSON_CPUMAXVM, consts.NWENDPOINT_DEFAULT_MAX_CPU_VM_VALUE), "cpu_max_vm"
+            action_result,
+            param.get(consts.NWENDPOINT_JSON_CPUMAXVM, consts.NWENDPOINT_DEFAULT_MAX_CPU_VM_VALUE),
+            "cpu_max_vm",
         )
         cpu_min = self._validate_integer(
-            action_result, param.get(consts.NWENDPOINT_JSON_CPUMIN, consts.NWENDPOINT_DEFAULT_MIN_CPU_VALUE), "cpu_min"
+            action_result,
+            param.get(consts.NWENDPOINT_JSON_CPUMIN, consts.NWENDPOINT_DEFAULT_MIN_CPU_VALUE),
+            "cpu_min",
         )
 
-        scan_category_input = param.get(consts.NWENDPOINT_JSON_SCAN_CATEGORY, consts.NWENDPOINT_DEFAULT_SCAN_CATEGORY)
+        scan_category_input = param.get(
+            consts.NWENDPOINT_JSON_SCAN_CATEGORY, consts.NWENDPOINT_DEFAULT_SCAN_CATEGORY
+        )
         scan_category = SCAN_CATEGORY_MAPPING.get(scan_category_input)
         if scan_category is None:
             return action_result.set_status(
                 phantom.APP_ERROR,
-                "Invalid scan_category '{}'. Valid values: {}".format(scan_category_input, ", ".join(SCAN_CATEGORY_MAPPING)),
+                "Invalid scan_category '{}'. Valid values: {}".format(
+                    scan_category_input, ", ".join(SCAN_CATEGORY_MAPPING)
+                ),
             )
         if cpu_max is None or cpu_max_vm is None or cpu_min is None:
             return action_result.set_status(phantom.APP_ERROR)
@@ -635,28 +755,40 @@ class NetwitnessendpointConnector(BaseConnector):
             payload["CpuMax"] = cpu_max
         else:
             self.debug_print(consts.NWENDPOINT_PERCENTAGE_ERROR.format(perc_var="cpu_max"))
-            return action_result.set_status(phantom.APP_ERROR, consts.NWENDPOINT_PERCENTAGE_ERROR.format(perc_var="cpu_max"))
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.NWENDPOINT_PERCENTAGE_ERROR.format(perc_var="cpu_max")
+            )
 
         # Validate that cpu_max is positive integer and update the request parameters
         if cpu_max_vm <= 100:
             payload["CpuMaxVm"] = cpu_max_vm
         else:
             self.debug_print(consts.NWENDPOINT_PERCENTAGE_ERROR.format(perc_var="cpu_max_vm"))
-            return action_result.set_status(phantom.APP_ERROR, consts.NWENDPOINT_PERCENTAGE_ERROR.format(perc_var="cpu_max_vm"))
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.NWENDPOINT_PERCENTAGE_ERROR.format(perc_var="cpu_max_vm")
+            )
 
         # Validate that cpu_min is positive integer and update the request parameters
         if cpu_min <= 100:
             payload["CpuMin"] = cpu_min
         else:
             self.debug_print(consts.NWENDPOINT_PERCENTAGE_ERROR.format(perc_var="cpu_min"))
-            return action_result.set_status(phantom.APP_ERROR, consts.NWENDPOINT_PERCENTAGE_ERROR.format(perc_var="cpu_min"))
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.NWENDPOINT_PERCENTAGE_ERROR.format(perc_var="cpu_min")
+            )
 
         # If given ioc_score_gte is less than given ioc_score_lte
         if cpu_max < cpu_min:
-            self.debug_print(consts.NWENDPOINT_JSON_IOC_SCORE_COMPARISION_ERROR.format(upper_bound_var="cpu_max", lower_bound_var="cpu_min"))
+            self.debug_print(
+                consts.NWENDPOINT_JSON_IOC_SCORE_COMPARISION_ERROR.format(
+                    upper_bound_var="cpu_max", lower_bound_var="cpu_min"
+                )
+            )
             return action_result.set_status(
                 phantom.APP_ERROR,
-                consts.NWENDPOINT_JSON_IOC_SCORE_COMPARISION_ERROR.format(upper_bound_var="cpu_max", lower_bound_var="cpu_min"),
+                consts.NWENDPOINT_JSON_IOC_SCORE_COMPARISION_ERROR.format(
+                    upper_bound_var="cpu_max", lower_bound_var="cpu_min"
+                ),
             )
 
         optional_params_dict = {
@@ -664,18 +796,24 @@ class NetwitnessendpointConnector(BaseConnector):
             "CaptureFloatingCode": param.get(consts.NWENDPOINT_JSON_CAPTURE_FLOATING_CODE),
             "AllNetworkConnections": param.get(consts.NWENDPOINT_JSON_ALL_NETWORK_CONNECTIONS),
             "ResetAgentNetworkCache": param.get(consts.NWENDPOINT_JSON_RESET_AGENT_NETWORK_CACHE),
-            "RetrieveMasterBootRecord": param.get(consts.NWENDPOINT_JSON_RETRIEVE_MASTER_BOOT_RECORD),
+            "RetrieveMasterBootRecord": param.get(
+                consts.NWENDPOINT_JSON_RETRIEVE_MASTER_BOOT_RECORD
+            ),
             "Notify": param.get(consts.NWENDPOINT_JSON_NOTIFY),
         }
 
         # Prepare parameters dictionary from optional_params_dict by eliminating keys having None value
-        optional_params_dict = dict((key, value) for key, value in optional_params_dict.items() if value)
+        optional_params_dict = dict(
+            (key, value) for key, value in optional_params_dict.items() if value
+        )
 
         # Update request parameters
         payload.update(optional_params_dict)
 
         # Make the call
-        return_val, res = self._make_rest_call(consts.NWENDPOINT_SCAN_ENDPOINT.format(encoded_guid), action_result, data=payload)
+        return_val, res = self._make_rest_call(
+            consts.NWENDPOINT_SCAN_ENDPOINT.format(encoded_guid), action_result, data=payload
+        )
 
         # Something went wrong
         if phantom.is_fail(return_val):
@@ -717,7 +855,11 @@ class NetwitnessendpointConnector(BaseConnector):
         encoded_guid = quote(str(guid), safe="")
 
         # Get optional parameter
-        limit = self._validate_integer(action_result, param.get(consts.NWENDPOINT_JSON_LIMIT, consts.NWENDPOINT_DEFAULT_LIMIT), "limit")
+        limit = self._validate_integer(
+            action_result,
+            param.get(consts.NWENDPOINT_JSON_LIMIT, consts.NWENDPOINT_DEFAULT_LIMIT),
+            "limit",
+        )
 
         # Validate that limit is positive integer
         if limit is None:
@@ -731,7 +873,10 @@ class NetwitnessendpointConnector(BaseConnector):
 
             # Get data for scan category
             ret_value, response = self._paginate_response_data(
-                consts.NWENDPOINT_GET_SCAN_DATA_ENDPOINT.format(encoded_guid, value.lower()), action_result, value, limit=limit
+                consts.NWENDPOINT_GET_SCAN_DATA_ENDPOINT.format(encoded_guid, value.lower()),
+                action_result,
+                value,
+                limit=limit,
             )
 
             # Something went wrong
@@ -798,22 +943,38 @@ class NetwitnessendpointConnector(BaseConnector):
 
         # get optional input parameter to filter response
         machine_count = self._validate_integer(
-            action_result, param.get(consts.NWENDPOINT_JSON_MACHINE_COUNT, consts.NWENDPOINT_DEFAULT_MIN_MACHINE_COUNT), "machine_count"
+            action_result,
+            param.get(
+                consts.NWENDPOINT_JSON_MACHINE_COUNT, consts.NWENDPOINT_DEFAULT_MIN_MACHINE_COUNT
+            ),
+            "machine_count",
         )
         module_count = self._validate_integer(
-            action_result, param.get(consts.NWENDPOINT_JSON_MODULE_COUNT, consts.NWENDPOINT_DEFAULT_MIN_MODULE_COUNT), "module_count"
+            action_result,
+            param.get(
+                consts.NWENDPOINT_JSON_MODULE_COUNT, consts.NWENDPOINT_DEFAULT_MIN_MODULE_COUNT
+            ),
+            "module_count",
         )
         ioc_level = self._validate_integer(
-            action_result, param.get(consts.NWENDPOINT_CONFIG_MAX_IOC_LEVEL, consts.NWENDPOINT_DEFAULT_IOC_LEVEL), "ioc_level"
+            action_result,
+            param.get(consts.NWENDPOINT_CONFIG_MAX_IOC_LEVEL, consts.NWENDPOINT_DEFAULT_IOC_LEVEL),
+            "ioc_level",
         )
 
-        limit = self._validate_integer(action_result, param.get(consts.NWENDPOINT_JSON_LIMIT, consts.NWENDPOINT_DEFAULT_LIMIT), "limit")
+        limit = self._validate_integer(
+            action_result,
+            param.get(consts.NWENDPOINT_JSON_LIMIT, consts.NWENDPOINT_DEFAULT_LIMIT),
+            "limit",
+        )
 
         if limit is None or machine_count is None or module_count is None or ioc_level is None:
             return action_result.get_status()
 
         # Get list of all IOCs
-        ret_value, ioc_list = self._paginate_response_data(consts.NWENDPOINT_INSTANTIOC_ENDPOINT, action_result, "iocQueries")
+        ret_value, ioc_list = self._paginate_response_data(
+            consts.NWENDPOINT_INSTANTIOC_ENDPOINT, action_result, "iocQueries"
+        )
 
         # Something went wrong
         if phantom.is_fail(ret_value):
@@ -855,37 +1016,61 @@ class NetwitnessendpointConnector(BaseConnector):
         name = param[consts.NWENDPOINT_JSON_NAME]
 
         # get optional parameter
-        ioc_level = param.get(consts.NWENDPOINT_CONFIG_MAX_IOC_LEVEL, consts.NWENDPOINT_DEFAULT_IOC_LEVEL)
+        ioc_level = param.get(
+            consts.NWENDPOINT_CONFIG_MAX_IOC_LEVEL, consts.NWENDPOINT_DEFAULT_IOC_LEVEL
+        )
 
         # get list of all IOCs
-        ret_value, response = self._paginate_response_data(consts.NWENDPOINT_INSTANTIOC_ENDPOINT, action_result, "iocQueries")
+        ret_value, response = self._paginate_response_data(
+            consts.NWENDPOINT_INSTANTIOC_ENDPOINT, action_result, "iocQueries"
+        )
 
         # something went wrong
         if phantom.is_fail(ret_value):
             return action_result.get_status()
 
         # Get details of only that IOC whose name matches with requested IOC and whose type is Windows
-        ioc_query = next((ioc for ioc in response if ioc["Name"].lower() == name.lower() and ioc["Type"].lower() == "windows"), None)
+        ioc_query = next(
+            (
+                ioc
+                for ioc in response
+                if ioc["Name"].lower() == name.lower() and ioc["Type"].lower() == "windows"
+            ),
+            None,
+        )
 
         # If IOC is not available on server it will return empty dictionary
         if not ioc_query:
             self.debug_print(consts.NWENDPOINT_ERROR_IOC_QUERY_NOT_EXIST)
-            return action_result.set_status(phantom.APP_ERROR, consts.NWENDPOINT_ERROR_IOC_QUERY_NOT_EXIST)
+            return action_result.set_status(
+                phantom.APP_ERROR, consts.NWENDPOINT_ERROR_IOC_QUERY_NOT_EXIST
+            )
 
         summary_data["ioc_level"] = ioc_query["IOCLevel"]
 
         # Iterate over all machines and get modules of only those machines which are related with requested IOC and
         # having type="Windows"
-        status, ioc_details = self._get_machines_modules_per_ioc(action_result, name, iocscore_gte=IOC_LEVEL_MAPPING[str(ioc_level)])
+        status, ioc_details = self._get_machines_modules_per_ioc(
+            action_result, name, iocscore_gte=IOC_LEVEL_MAPPING[str(ioc_level)]
+        )
 
         # Something went wrong while getting machines and modules for IOC
         if not status:
             return action_result.get_status()
 
-        ioc_modules = [dict(module_data) for module_data in set(tuple(ioc_module.items()) for ioc_module in ioc_details["ioc_modules"])]
+        ioc_modules = [
+            dict(module_data)
+            for module_data in set(
+                tuple(ioc_module.items()) for ioc_module in ioc_details["ioc_modules"]
+            )
+        ]
 
         # Adding details of IOC, its machines and modules in action result
-        response = {"iocQuery": ioc_query, "iocMachines": ioc_details["machines_per_ioc"], "iocModules": ioc_modules}
+        response = {
+            "iocQuery": ioc_query,
+            "iocMachines": ioc_details["machines_per_ioc"],
+            "iocModules": ioc_modules,
+        }
 
         if ioc_details.get("ioc_type"):
             response["iocType"] = ioc_details["ioc_type"]
@@ -934,10 +1119,13 @@ class NetwitnessendpointConnector(BaseConnector):
         # Creating container for each IOC query and creating its artifacts
         for ioc in ioc_query_list:
             query_saved_successfully = True
-            artifact_severity = phantom_severity_mapping.get(str(ioc.get("IOCLevel", "")).strip(), "high")
+            artifact_severity = phantom_severity_mapping.get(
+                str(ioc.get("IOCLevel", "")).strip(), "high"
+            )
             self.send_progress(
                 "Ingesting data for IOC: {name}. Total artifacts to ingest: {count}".format(
-                    name=ioc["Name"], count=str(len(ioc["iocMachines"]) + len(ioc["iocModules"]) + 1)
+                    name=ioc["Name"],
+                    count=str(len(ioc["iocMachines"]) + len(ioc["iocModules"]) + 1),
                 )
             )
             source_data_identifiers = []
@@ -1120,7 +1308,9 @@ class NetwitnessendpointConnector(BaseConnector):
                     continue
 
                 # Get data
-                ret_value, machine_list = self._paginate_response_data(consts.NWENDPOINT_LIST_MACHINES_ENDPOINT, action_result, "Items")
+                ret_value, machine_list = self._paginate_response_data(
+                    consts.NWENDPOINT_LIST_MACHINES_ENDPOINT, action_result, "Items"
+                )
                 # Something went wrong
                 if phantom.is_fail(ret_value):
                     return action_result.get_status()
@@ -1130,7 +1320,9 @@ class NetwitnessendpointConnector(BaseConnector):
             # Poll now
             else:
                 # Get list of all machines
-                ret_value, machine_list = self._paginate_response_data(consts.NWENDPOINT_LIST_MACHINES_ENDPOINT, action_result, "Items")
+                ret_value, machine_list = self._paginate_response_data(
+                    consts.NWENDPOINT_LIST_MACHINES_ENDPOINT, action_result, "Items"
+                )
 
                 # Something went wrong
                 if phantom.is_fail(ret_value):
@@ -1144,7 +1336,9 @@ class NetwitnessendpointConnector(BaseConnector):
             for ioc_machine in machine_list:
                 # get machines details
                 ret_value, machine_details_resp = self._make_rest_call(
-                    consts.NWENDPOINT_GET_SYSTEM_INFO_ENDPOINT.format(ioc_machine["Id"]), action_result, method="get"
+                    consts.NWENDPOINT_GET_SYSTEM_INFO_ENDPOINT.format(ioc_machine["Id"]),
+                    action_result,
+                    method="get",
                 )
 
                 # Something went wrong while getting machine details
@@ -1152,7 +1346,9 @@ class NetwitnessendpointConnector(BaseConnector):
                     return action_result.get_status()
 
                 # if machine does not have operating system of type "Windows"
-                if not machine_details_resp[consts.NWENDPOINT_REST_RESPONSE]["Machine"]["OperatingSystem"].__contains__("Windows"):
+                if not machine_details_resp[consts.NWENDPOINT_REST_RESPONSE]["Machine"][
+                    "OperatingSystem"
+                ].__contains__("Windows"):
                     continue
 
                 # get machine GUID
@@ -1160,7 +1356,11 @@ class NetwitnessendpointConnector(BaseConnector):
 
                 # get list of all IOCs that are related to machine
                 ret_value, machine_ioc_list = self._paginate_response_data(
-                    consts.NWENDPOINT_INSTANTIOCS_PER_MACHINE_ENDPOINT.format(guid=ioc_machine["Id"]), action_result, "Iocs"
+                    consts.NWENDPOINT_INSTANTIOCS_PER_MACHINE_ENDPOINT.format(
+                        guid=ioc_machine["Id"]
+                    ),
+                    action_result,
+                    "Iocs",
                 )
 
                 # something went wrong
@@ -1172,7 +1372,9 @@ class NetwitnessendpointConnector(BaseConnector):
                     continue
 
                 # The machine is confirmed to be a Windows machine and is correlated with the current IOC
-                ioc["iocMachines"].append(machine_details_resp[consts.NWENDPOINT_REST_RESPONSE]["Machine"])
+                ioc["iocMachines"].append(
+                    machine_details_resp[consts.NWENDPOINT_REST_RESPONSE]["Machine"]
+                )
 
                 # Checking if modules of the machines are already cached
                 if guid not in machines_modules_ioc.keys():
@@ -1184,7 +1386,10 @@ class NetwitnessendpointConnector(BaseConnector):
 
                     # Get all modules of machines
                     ret_value, modules = self._paginate_response_data(
-                        consts.NWENDPOINT_MACHINES_MODULES_ENDPOINT.format(guid), action_result, "Items", params=params
+                        consts.NWENDPOINT_MACHINES_MODULES_ENDPOINT.format(guid),
+                        action_result,
+                        "Items",
+                        params=params,
                     )
 
                     # something went wrong
@@ -1194,11 +1399,18 @@ class NetwitnessendpointConnector(BaseConnector):
                     # get IOC details of each module
                     for machine_module in modules:
                         # If duplicate module information is found
-                        if machine_module["Name"] in module_details.keys() and machine_module in module_details[machine_module["Name"]]:
+                        if (
+                            machine_module["Name"] in module_details.keys()
+                            and machine_module in module_details[machine_module["Name"]]
+                        ):
                             continue
 
                         ret_value, response = self._paginate_response_data(
-                            consts.NWENDPOINT_MACHINES_MODULES_INSTANTIOCS_ENDPOINT.format(guid, machine_module["Id"]), action_result, "Iocs"
+                            consts.NWENDPOINT_MACHINES_MODULES_INSTANTIOCS_ENDPOINT.format(
+                                guid, machine_module["Id"]
+                            ),
+                            action_result,
+                            "Iocs",
                         )
 
                         if phantom.is_fail(ret_value):
@@ -1208,7 +1420,8 @@ class NetwitnessendpointConnector(BaseConnector):
                         for machine_ioc_module_detail in response:
                             if (
                                 machine_ioc_module_detail["IOCName"] == query_name
-                                and int(machine_ioc_module_detail["IOCLevel"]) <= self._max_ioc_level
+                                and int(machine_ioc_module_detail["IOCLevel"])
+                                <= self._max_ioc_level
                             ):
                                 module_ioc.append(machine_ioc_module_detail)
                                 # Getting module type of IOC
@@ -1221,7 +1434,9 @@ class NetwitnessendpointConnector(BaseConnector):
 
                         module_details[machine_module["Name"]].append(machine_module)
 
-                    self.save_progress(f"Total modules selected from machine: {guid} is {len(module_ioc)}")
+                    self.save_progress(
+                        f"Total modules selected from machine: {guid} is {len(module_ioc)}"
+                    )
                     # caching modules response to be used if same machine is listed in another IOC
                     machines_modules_ioc[guid] = module_ioc
 
@@ -1253,13 +1468,19 @@ class NetwitnessendpointConnector(BaseConnector):
 
         action_result = self.add_action_result(ActionResult(dict(param)))
         source_ids = param.get("container_id")
-        container_count = int(param.get(phantom.APP_JSON_CONTAINER_COUNT, consts.NWENDPOINT_DEFAULT_POLL_NOW_CONTAINER_COUNT))
+        container_count = int(
+            param.get(
+                phantom.APP_JSON_CONTAINER_COUNT, consts.NWENDPOINT_DEFAULT_POLL_NOW_CONTAINER_COUNT
+            )
+        )
 
         instant_iocs = list()
 
         self.save_progress("Fetching instant IOCs")
         # Getting list of IOCs
-        ret_value, ioc_queries = self._paginate_response_data(consts.NWENDPOINT_INSTANTIOC_ENDPOINT, action_result, "iocQueries")
+        ret_value, ioc_queries = self._paginate_response_data(
+            consts.NWENDPOINT_INSTANTIOC_ENDPOINT, action_result, "iocQueries"
+        )
 
         # Something went wrong while getting list of IOCs
         if phantom.is_fail(ret_value):
@@ -1340,7 +1561,9 @@ class NetwitnessendpointConnector(BaseConnector):
         self.save_progress(f"Configured URL: {self._url}")
 
         # making call
-        ret_value, _response = self._make_rest_call(consts.NWENDPOINT_TEST_CONNECTIVITY_ENDPOINT, action_result, method="get", timeout=300)
+        ret_value, _response = self._make_rest_call(
+            consts.NWENDPOINT_TEST_CONNECTIVITY_ENDPOINT, action_result, method="get", timeout=300
+        )
 
         # something went wrong
         if phantom.is_fail(ret_value):
