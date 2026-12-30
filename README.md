@@ -1,7 +1,7 @@
 # NetWitness Endpoint
 
 Publisher: Splunk <br>
-Connector Version: 2.0.15 <br>
+Connector Version: 2.0.16 <br>
 Product Vendor: RSA <br>
 Product Name: NetWitness Endpoint <br>
 Minimum Product Version: 6.3.0
