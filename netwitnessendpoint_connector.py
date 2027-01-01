@@ -146,7 +146,7 @@ class NetwitnessendpointConnector(BaseConnector):
                     return None
 
                 parameter = int(parameter)
-            except:
+            except BaseException:
                 action_result.set_status(phantom.APP_ERROR, consts.INVALID_INT.format(param=key))
                 return None
 
@@ -1598,7 +1598,7 @@ class NetwitnessendpointConnector(BaseConnector):
 
         try:
             run_action = supported_actions[action]
-        except:
+        except BaseException:
             raise ValueError(f"action {action!r} is not supported")
 
         return run_action(param)
